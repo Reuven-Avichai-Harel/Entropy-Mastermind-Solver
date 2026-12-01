@@ -3,6 +3,7 @@ from OneTrial import OneTrial
 import TheGame as TG
 import ProprietyTests as PT
 from itertools import product
+import random
 
 
 def feedback_generator(code_length):
@@ -113,7 +114,7 @@ def VS_Human():
     num_trials = 0
     Trials = []
 
-    all_password = list(product(range(1, 7), repeat=4))
+    all_password = [list(item) for item in product(range(1, 7), repeat=4)]
 
     all_feedback = feedback_generator(4)
 
@@ -130,16 +131,126 @@ def VS_Human():
         best_password_index = password_entropy.index(max(password_entropy))
         print(f'Trial # {num_trials}')
         print(all_password[best_password_index])
-        arr_score = PT.feedback_tests()
+        feedback = PT.feedback_tests()
 
-        oneTrial = OneTrial(len(all_password), num_trials, all_password[best_password_index], arr_score)
+        oneTrial = OneTrial(len(all_password), num_trials, all_password[best_password_index], feedback)
         Trials.append(oneTrial)
 
-        is_finish = arr_score == (4, 0)
+        is_finish = feedback == (4, 0)
 
         surviving_password = password_filtering(all_password,
                                                 all_password[best_password_index],
-                                                arr_score)
+                                                feedback)
+
+        all_password = surviving_password
+
+        if len(all_password) == 0:
+            print(f'you a cheater!!!')
+            is_finish = True
+
+    return Trials
+
+
+def fast_solver(arr_key):
+    """
+    Just like the standard solver, except that it already knows the first guess is [1, 2, 3, 4]; it makes this same guess every single time, which makes it faster.
+    :param arr_key: The key that the function is trying to guess
+    :return: All the trials, A "OneTrials" List
+    """
+    best_password_index = 0
+    is_success = False
+    num_trials = 1
+    Trials = []
+
+    all_password = [list(item) for item in product(range(1, 7), repeat=4)]
+
+    all_feedback = feedback_generator(4)
+
+    oneTrial = OneTrial(len(all_password), num_trials, [1, 2, 3, 4], TG.feedback(arr_key, [1, 2, 3, 4]))
+    Trials.append(oneTrial)
+    print(oneTrial)
+
+    is_success = TG.feedback(arr_key, [1, 2, 3, 4]) == (4, 0)
+
+    surviving_password = password_filtering(all_password,
+                                            [1, 2, 3, 4],
+                                            TG.feedback(arr_key, [1, 2, 3, 4]))
+
+    all_password = surviving_password
+
+    while not is_success:
+        num_trials += 1
+        print(f'Possibilities: {len(all_password)}')
+
+        password_feedback_frequency, password_entropy = password_feedback_frequency_and_entropy(all_password, all_feedback)
+
+        best_password_index = password_entropy.index(max(password_entropy))
+
+        oneTrial = OneTrial(len(all_password), num_trials, all_password[best_password_index], TG.feedback(arr_key, all_password[best_password_index]))
+        Trials.append(oneTrial)
+        print(oneTrial)
+
+        is_success = TG.feedback(arr_key, all_password[best_password_index]) == (4, 0)
+
+        surviving_password = password_filtering(all_password,
+                                                all_password[best_password_index],
+                                                TG.feedback(arr_key, all_password[best_password_index]))
+
+        all_password = surviving_password
+
+    return Trials
+
+
+def fast_VS_Human():
+    """
+    It allows a human to choose a key in their mind and provide the computer only with feedback regarding it, while the computer attempts to guess the password.
+    :return: All the trials, A "OneTrials" List
+    """
+
+    num_trials = 1
+    Trials = []
+
+    all_password = [list(item) for item in product(range(1, 7), repeat=4)]
+
+    all_feedback = feedback_generator(4)
+
+    first_guess = random.sample(range(1, 7), 4)
+
+    print(f'Possibilities: {len(all_password)}')
+    print(f'Trial # {num_trials}')
+    print(first_guess)
+    feedback = PT.feedback_tests()
+
+    oneTrial = OneTrial(len(all_password), num_trials, first_guess, feedback)
+    Trials.append(oneTrial)
+
+    is_finish = feedback == (4, 0)
+
+    surviving_password = password_filtering(all_password,
+                                            first_guess,
+                                            feedback)
+
+    all_password = surviving_password
+
+    while not is_finish:
+        num_trials += 1
+        print(f'Possibilities: {len(all_password)}')
+
+        password_feedback_frequency, password_entropy = password_feedback_frequency_and_entropy(all_password, all_feedback)
+
+        best_password_index = password_entropy.index(max(password_entropy))
+        print(f'Trial # {num_trials}')
+        print(all_password[best_password_index])
+        feedback = PT.feedback_tests()
+
+        oneTrial = OneTrial(len(all_password), num_trials, all_password[best_password_index], feedback)
+        Trials.append(oneTrial)
+
+        is_finish = feedback == (4, 0)
+
+        surviving_password = password_filtering(all_password,
+                                                all_password[best_password_index],
+                                                feedback)
 
         all_password = surviving_password
 

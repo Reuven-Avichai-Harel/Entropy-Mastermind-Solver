@@ -31,8 +31,6 @@ The solver uses the feedback and removes impossible answers
 The search is for all possible passwords
 Four numbers from 1 to 6
 
-
-
 $$
 |\Omega| = 6^4 = 1296
 $$
@@ -41,17 +39,15 @@ where $\Omega$ represents the set of all possible secret codes.
 
 
 ### 2. Feedback Function
-The feedback formula is a different formula that
-return an array with 4 places. every time that
-appear the number 2 it's represent bull,
-the number 1 represent cows and 0 represent nothing.
+
+After each guess, the system gives feedback on how close the guess is to the key.
 
 Let $k$ denote the key code and $g$ denote a guess.
 
 The feedback function is defined as:
 
 $$
-F(g, k) = (B(k, g), C(k, g))
+F(k, g) = (B(k, g), C(k, g))
 $$
 
 where:
@@ -59,21 +55,18 @@ where:
 - $B(k,g)$ is the number of Bulls.
 - $C(k,g)$ is the number of Cows.
 
-for example: For example, the key is [2, 5, 2, 4] and the guess is [5, 2, 6, 4]. 
-The feedback will be [2, 1, 1, 0]
-
 ### 3. Candidate Filtering
 After receiving feedback, the solver
 eliminates all candidates that do not produce
 the same feedback.
 
 $S$ Is the Group of all possible password.
-$f(g, k)$ Is the feedback for a specific guess $g$.
+$F(g, k)$ Is the feedback for a specific guess $g$.
 And $S'$ Is there group after the filtering
 
-$$
-S' = \{p \in S \mid F(g, p) = F(g, k)\}
-$$
+```math
+S' = \left\{ p \mid p \in S, F(p, g)=F(k, g) \right\}
+```
 
 ### 4. Entropy-Based Guess Selection
 
@@ -83,9 +76,9 @@ Define:
 
 $A_S(r,g)$ as a subset of $S$, that contains all codes sharing the same feedback $r$ for the guess $g$:
 
-$$
-A_S(r,g)=\{s\in S\mid F(s,g)=r\}
-$$
+```math
+A_S(r,g) = \left\{s \mid s \in S, F(s, g)=r\right\}
+```
 
 And $P_S(r,g)$ is the probability of getting a feedback $r$ for the guess $g$, in the group $S$.
 
@@ -102,7 +95,7 @@ $$
 The solver selects the guess with the highest entropy:
 
 $$
-g^*=\underset{g}{\operatorname{argmax}}\ H_S(g)
+g^* = \arg\max_{g \in S} H_S(g)
 $$
 
 
@@ -122,6 +115,12 @@ The algorithm follows these steps:
 7. Checking the feedback for this guess against the key.
 8. Filtering the set of all possible codes according to the feedback.
 9. Repeating this cycle until the code is cracked.
+
+In the project, there are faster solvers. For any given solve process,
+the first guess takes the most time to compute. Using a previous solver
+for the classic version (four numbers between 1 and 6), the best opening
+guess is four different numbers. The fastest solvers don't compute the first
+guess; instead, they start with a known optimal guess.
 
 ## Project Structure
 
@@ -161,21 +160,51 @@ entropy_mastermind_solver/
 
 ## Results
 
-לחשב ביצועים
+Benchmark across all $6^4 = 1,296$ possible secret codes:
+
+| Metric                    | Value          |
+|:--------------------------|:---------------|
+| **Total codes evaluated** | 1,296          |
+| **Mean guesses**          | 4.4653 (~4.47) |
+| **Recommended first guess**                      | [1, 2, 3, 4] Or any combination of 4 distinct numbers, due to symmetry.  |
 
 ## Installation
 
-Clone the repository:
+Make sure Python 3 is installed on your system.
 
-~~~bash
-git clone YOUR_REPOSITORY_URL
-cd entropy_mastermind_solver
+1. Clone the repository:
 
-## Requirements
+```bash
+git clone https://github.com/Reuven-Avichai-Harel/Entropy-Mastermind-Solver.git
+```
 
-- Python 3.x
-- pytest (for running the test suite)
-~~~
+2. Navigate to the project directory:
+
+```bash
+cd Entropy-Mastermind-Solver
+```
+
+3. Run the solver:
+
+```bash
+python main.py
+```
+
+### Running Tests
+
+To run the project's tests, install `pytest`:
+
+```bash
+pip install pytest
+```
+
+Then execute:
+
+```bash
+pytest
+```
+
+The solver itself requires no external dependencies and uses only Python's standard library.
 
 ## Usage
 
@@ -191,9 +220,9 @@ In the `TheGame` file, the `player()` function allows the user to play the game 
 
 ### Using the Solver
 
-In the `Bots` file, the `solver(arr_key)` function allows you to run the solver for a specific key and observe the solving process.
+In the `Bots` file, the `solver(arr_key)` and `fast_solver(arr_key)` functions allows you to run the solver for a specific key and observe the solving process.
 
-The `VS_Human()` function allows you to play against the bot when the secret key is unknown. After each turn, the program asks you to provide feedback on the bot's guess.
+The `VS_Human()` and `fast_VS_Human()` functions allows you to play against the bot when the secret key is unknown. After each turn, the program asks you to provide feedback on the bot's guess.
 
 ## Testing
 

@@ -16,7 +16,7 @@ def computing_average_guesses():
     all_password = [list(item) for item in product(range(1, 7), repeat=4)]
 
     for key in all_password:
-        Trials = Bots.solver(key)
+        Trials = Bots.fast_solver(key)
         all_Trials.append(Trials)
         average_attempts += len(Trials)
 
@@ -41,4 +41,13 @@ if __name__ == "__main__":
         key = pt.password_tests()
         Bots.solver(key)
     elif choice == 4:
-        computing_average_guesses()
+        average, Trials = computing_average_guesses()
+        print(average)
+
+        trials_distribution = [i for i in range(10)]
+
+        for i in range(len(Trials)):
+            trials_distribution[len(Trials[i])] += 1
+
+        print([i for i in range(10)])
+        print(trials_distribution)
