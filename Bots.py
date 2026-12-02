@@ -21,30 +21,30 @@ def feedback_generator(code_length):
     return all_feedback
 
 
-def password_feedback_frequency_and_entropy(passwords, all_feedback):
+def password_feedback_frequency_and_entropy(all_passwords, all_feedbacks):
     """
     Calculates the frequency of feedback occurrences for each possible guess.
-    :param passwords: List of possible passwords
-    :param all_feedback: List of possible feedback
+    :param all_passwords: List of possible passwords
+    :param all_feedbacks: List of possible feedback
     :return:The frequency of occurrence of each piece of feedback for all possible passwords.
             And the entropy of all possible passwords.
     """
-    feedback_frequency = [0 for _ in range(len(all_feedback))]
-    password_entropy = [0 for _ in range(len(passwords))]
-    password_feedback_frequency = [[] for _ in range(len(passwords))]
+    feedback_frequency = [0 for _ in range(len(all_feedbacks))]
+    password_entropy = [0 for _ in range(len(all_passwords))]
+    password_feedback_frequency = [[] for _ in range(len(all_passwords))]
 
     feedback_index = {tuple(feedback): i
-                      for i, feedback in enumerate(all_feedback)}
+                      for i, feedback in enumerate(all_feedbacks)}
 
-    for p in range(len(passwords)):
-        for k in range(len(passwords)):
-            Score = TG.feedback(passwords[k], passwords[p])
+    for p in range(len(all_passwords)):
+        for k in range(len(all_passwords)):
+            Score = TG.feedback(all_passwords[k], all_passwords[p])
             feedback_frequency[feedback_index[tuple(Score)]] += 1
 
         password_feedback_frequency[p] = feedback_frequency
 
         password_entropy[p] = IF.entropy(IF.probability_from_arr(feedback_frequency))
-        feedback_frequency = [0 for _ in range(len(all_feedback))]
+        feedback_frequency = [0 for _ in range(len(all_feedbacks))]
 
     return password_feedback_frequency, password_entropy
 
@@ -64,20 +64,22 @@ def password_filtering(all_password, password, feedback):
     return surviving_password
 
 
-def solver(arr_key):
+def solver(arr_key, max_num=6):
     """
     A function that plays mastermind. It uses entropy to maximize information gain in each round, aiming to solve the puzzle within a small number of guesses.
     :param arr_key: The key that the function is trying to guess
+    :param max_num: The maximum possible value for the code (in the classic version, it is 6)
     :return: All the trials, A "OneTrials" List
     """
     best_password_index = 0
     is_success = False
     num_trials = 0
     Trials = []
+    length_key = len(arr_key)
 
-    all_password = [list(item) for item in product(range(1, 7), repeat=4)]
+    all_password = [list(item) for item in product(range(1, max_num + 1), repeat=length_key)]
 
-    all_feedback = feedback_generator(4)
+    all_feedback = feedback_generator(length_key)
 
     all_feedback.reverse()
 
@@ -93,7 +95,7 @@ def solver(arr_key):
         Trials.append(oneTrial)
         print(oneTrial)
 
-        is_success = TG.feedback(arr_key, all_password[best_password_index]) == (4, 0)
+        is_success = TG.feedback(arr_key, all_password[best_password_index]) == (length_key, 0)
 
         surviving_password = password_filtering(all_password,
                                                 all_password[best_password_index],
@@ -151,30 +153,33 @@ def VS_Human():
     return Trials
 
 
-def fast_solver(arr_key):
+def fast_solver(arr_key, max_num=6, opening_guess=[1, 2, 3, 4]):
     """
     Just like the standard solver, except that it already knows the first guess is [1, 2, 3, 4]; it makes this same guess every single time, which makes it faster.
     :param arr_key: The key that the function is trying to guess
+    :param max_num: The maximum number that can be in the code
+    :param opening_guess: First guess; to save time, the first guess is received from an external source.
     :return: All the trials, A "OneTrials" List
     """
     best_password_index = 0
-    is_success = False
     num_trials = 1
     Trials = []
 
-    all_password = [list(item) for item in product(range(1, 7), repeat=4)]
+    length_key = len(arr_key)
 
-    all_feedback = feedback_generator(4)
+    all_password = [list(item) for item in product(range(1, max_num + 1), repeat=length_key)]
 
-    oneTrial = OneTrial(len(all_password), num_trials, [1, 2, 3, 4], TG.feedback(arr_key, [1, 2, 3, 4]))
+    all_feedback = feedback_generator(length_key)
+
+    oneTrial = OneTrial(len(all_password), num_trials, opening_guess, TG.feedback(arr_key, opening_guess))
     Trials.append(oneTrial)
     print(oneTrial)
 
-    is_success = TG.feedback(arr_key, [1, 2, 3, 4]) == (4, 0)
+    is_success = TG.feedback(arr_key, opening_guess) == (length_key, 0)
 
     surviving_password = password_filtering(all_password,
-                                            [1, 2, 3, 4],
-                                            TG.feedback(arr_key, [1, 2, 3, 4]))
+                                            opening_guess,
+                                            TG.feedback(arr_key, opening_guess))
 
     all_password = surviving_password
 
@@ -190,7 +195,7 @@ def fast_solver(arr_key):
         Trials.append(oneTrial)
         print(oneTrial)
 
-        is_success = TG.feedback(arr_key, all_password[best_password_index]) == (4, 0)
+        is_success = TG.feedback(arr_key, all_password[best_password_index]) == (length_key, 0)
 
         surviving_password = password_filtering(all_password,
                                                 all_password[best_password_index],

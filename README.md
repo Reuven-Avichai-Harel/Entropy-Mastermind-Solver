@@ -8,21 +8,22 @@ This project implements an algorithm that solves Mastermind
 efficiently, using the entropy formula
 from information theory.
 
-The algorithm computes the average information
+The algorithm computes the expected information
 it gets for all possible guesses, and chooses
 the guess with the most information.
 
-Your goal is to find the secret code in the minimum number of guesses
+The goal is to identify the secret code using as few guesses as possible.
+
 
 ## Game Rules
-The game includes a secret code with four numbers between 1 and 6
+The game starts with a secret code consisting of four numbers, each ranging from 1 to 6.
 Then the player has a chance to try to guess the secret code
 After every guess the player gets feedback on how close their guess is to the key code
-Bull - The number and the place are correct
-Cow - The number exists in the code but is not in the correct place
-In case that there are several times the same number in the code or in the guess, the feedback will be bulls for every correct number and place. And then the cows will be according to the number of numbers that the player guesses correctly but not in the right place.
-For example, the key is [2, 5, 2, 4] and the guess is [5, 2, 6, 4]. It is one bull because the four is in the right place and it gets two more cows because they succeeded in finding two more numbers that exist in the key
-The solver uses the feedback and removes impossible answers
+- **Bull:** A digit is correct and appears in the correct position.
+- **Cow:** A digit appears in the secret code but is in the wrong position.
+Repeated numbers are handled without double-counting. First, all exact matches (Bulls) are identified and removed from consideration. Then, the remaining digits are compared to count the Cows, ensuring that each digit in the secret code can only be matched once.
+
+For example, if the secret code is `[2, 5, 2, 4]` and the guess is `[5, 2, 6, 4]`, the feedback is `(1, 2)`: one Bull for the correctly positioned `4`, and two Cows for the misplaced `5` and `2`.
 
 
 ## Mathematical Background
@@ -60,9 +61,11 @@ After receiving feedback, the solver
 eliminates all candidates that do not produce
 the same feedback.
 
-$S$ Is the Group of all possible password.
-$F(g, k)$ Is the feedback for a specific guess $g$.
-And $S'$ Is there group after the filtering
+Let $S$ denote the current set of candidate codes.
+
+Given a guess $g$ and the feedback $r$ received from the secret code, the solver constructs a new candidate set $S'$ by removing all codes that would produce a different feedback.
+
+Formally:
 
 ```math
 S' = \left\{ p \mid p \in S, F(p, g)=F(k, g) \right\}
@@ -70,11 +73,11 @@ S' = \left\{ p \mid p \in S, F(p, g)=F(k, g) \right\}
 
 ### 4. Entropy-Based Guess Selection
 
-For every set of possible codes $S$, it creates an entropy-based score that represents the most recommended guess for this particular turn.
+For each possible guess $g$, the solver calculates an entropy score based on the distribution of feedback outcomes over the current candidate set $S$.
 
-Define:
+This score measures the expected information provided by the guess.
 
-$A_S(r,g)$ as a subset of $S$, that contains all codes sharing the same feedback $r$ for the guess $g$:
+Let $A_S(r,g)$ denote the subset of candidate codes in $S$ that produce feedback $r$ when compared with the guess $g$.
 
 ```math
 A_S(r,g) = \left\{s \mid s \in S, F(s, g)=r\right\}
@@ -134,6 +137,7 @@ entropy_mastermind_solver/
 │   └── test_solver.py
 │
 ├── Bots.py
+├── ExperimentsAndStatistics.py
 ├── InformationFunctions.py
 ├── main.py
 ├── OneTrial.py
@@ -158,15 +162,22 @@ entropy_mastermind_solver/
 
 - **TheGame.py** – Implements the game mechanics and feedback generation.
 
+- **ExperimentsAndStatistics** - Includes functions that perform experiments and statistics regarding the form of the solution.
+
 ## Results
 
 Benchmark across all $6^4 = 1,296$ possible secret codes:
 
-| Metric                    | Value          |
-|:--------------------------|:---------------|
-| **Total codes evaluated** | 1,296          |
-| **Mean guesses**          | 4.4653 (~4.47) |
-| **Recommended first guess**                      | [1, 2, 3, 4] Or any combination of 4 distinct numbers, due to symmetry.  |
+| Metric                                                                 | Value                                                                |
+|:-----------------------------------------------------------------------|:---------------------------------------------------------------------|
+| **Total codes evaluated**                                              | 1,296                                                                |
+| **Mean guesses**                                                       | 4.4653 (~4.47)                                                       |
+| **Recommended first guess**                                            | [1, 2, 3, 4] Or all the other symmetric variations of the code.      |
+| **Mean guesses for a 5-digit key using digits from 1 to 6**            | 4.808 (~4.8) (Calculated for a random sample of 500 different keys.) |
+| **Recommended first guess for a 5-digit key using digits from 1 to 6** | [1, 1, 2, 2, 3] Or all the other symmetric variations of the code.   |
+| **Mean guesses for a 4-digit key using digits from 1 to 7**            | 4.80092 (~4.8)                                                       |    
+| **Recommended first guess for a 4-digit key using digits from 1 to 7** | [1, 2, 3, 4] Or all the other symmetric variations of the code.      |    
+
 
 ## Installation
 
@@ -220,9 +231,15 @@ In the `TheGame` file, the `player()` function allows the user to play the game 
 
 ### Using the Solver
 
-In the `Bots` file, the `solver(arr_key)` and `fast_solver(arr_key)` functions allows you to run the solver for a specific key and observe the solving process.
+In the `Bots` file, the `solver(arr_key, max_num=6)` 
+and `fast_solver(arr_key, max_num=6, opening_guess=[1, 2, 3, 4])` functions allows you to run the solver for a specific key and observe the solving process.
+These functions cover every key size and every maximum number size that the key can accommodate.
 
 The `VS_Human()` and `fast_VS_Human()` functions allows you to play against the bot when the secret key is unknown. After each turn, the program asks you to provide feedback on the bot's guess.
+
+In the `ExperimentsAndStatistics` file, the `computing_average_guesses(length_key=4, max_num=6, test_group_size=0)` function ar calculates the average number of moves for all possible keys.
+
+The `optimal_opening_guess(length_key, max_num)` function ar calculates the most optimal opening for an initial state, and they also return the entropy score that every other guess received.
 
 ## Testing
 
@@ -240,9 +257,7 @@ pytest
 
 ## Limitations
 
-- The current code uses a small space of codes.
-- Compute the entropy for every single guess can takes a lot of time. Compute the entropy for every single guess. Takes a lot of time Especially when the search space grows.
-- The case depended on a local  computation from a specific term without computing the information after the term.
+- **Computational Complexity:** Calculating the entropy for every possible guess requires evaluating each guess against every remaining candidate. This can become computationally expensive as the search space grows.
 
 ## Future Improvements
 
@@ -250,12 +265,9 @@ Potential extensions include:
 
 - graphical user interface, in order to show the entropy  for any given possible guess
 - Performance optimization.
-- Alternative guessing strategies (One let's conclude computation for futurist entropy).
+- Alternative Guessing Strategies: Explore strategies that consider future information gain and potential subsequent guesses, rather than maximizing entropy only at the current turn.
 
 ## License
 
 This project is licensed under the MIT License.
 See the [LICENSE](LICENSE) file for details.
-
-
-

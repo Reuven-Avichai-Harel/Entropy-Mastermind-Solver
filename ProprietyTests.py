@@ -9,12 +9,15 @@ def password_tests():
 
 
 # Checks whether the feedback input is possible
-def feedback_tests():
+def feedback_tests(key_length=4):
     print("Invalid feedback. The first number represents a 'bull' (correct position), and the second represents a 'cow' (correct value in the wrong position).")
     while True:
-        feedback = input()
-        if len(feedback) == 2 and int(feedback[0]) + int(feedback[1]) <= 4:
-            ret_feedback = (int(feedback[0]), int(feedback[1]))
+        print("Enter the number of 'bull' as input")
+        bull = input()
+        print("Enter the number of 'cow' as input")
+        cow = input()
+        if int(bull) + int(cow) <= key_length:
+            ret_feedback = (int(bull), int(cow))
             return ret_feedback
         print(f'Invalid input')
 

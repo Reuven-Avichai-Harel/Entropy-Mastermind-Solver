@@ -2,27 +2,7 @@ import Bots
 import TheGame
 from itertools import product
 import ProprietyTests as pt
-
-
-def computing_average_guesses():
-    """
-    Calculates the average number of moves for all possible keys.
-    :return:Average number of attempts. And a list of all attempts for all possible keys.
-    """
-    Trials = []
-    all_Trials = []
-    average_attempts = 0
-
-    all_password = [list(item) for item in product(range(1, 7), repeat=4)]
-
-    for key in all_password:
-        Trials = Bots.fast_solver(key)
-        all_Trials.append(Trials)
-        average_attempts += len(Trials)
-
-    average_attempts = average_attempts / len(all_password)
-
-    return average_attempts, all_Trials
+import ExperimentsAndStatistics as eas
 
 
 if __name__ == "__main__":
@@ -36,18 +16,29 @@ if __name__ == "__main__":
     if choice == 1:
         TheGame.player()
     elif choice == 2:
-        Bots.VS_Human()
+        Bots.fast_VS_Human()
     elif choice == 3:
         key = pt.password_tests()
-        Bots.solver(key)
+        Bots.fast_solver(key)
     elif choice == 4:
-        average, Trials = computing_average_guesses()
-        print(average)
+        print("Enter the key size as input")
+        length_key = int(input())
+        print("Enter the maximum possible number for the keys as input")
+        max_num = int(input())
+        print("Enter the size of the test set as input. Enter 0 to set the size to the total number of all possible keys.")
+        test_group_size = int(input())
+        average, Trials = eas.computing_average_guesses(length_key=length_key, max_num=max_num, test_group_size=test_group_size)
+        print(f"Average Moves # {average}")
 
-        trials_distribution = [i for i in range(10)]
+        trials_distribution = []
 
         for i in range(len(Trials)):
+            while len(Trials[i]) >= len(trials_distribution):
+                trials_distribution.append(0)
             trials_distribution[len(Trials[i])] += 1
+        trials_distribution.append(0)
 
-        print([i for i in range(10)])
-        print(trials_distribution)
+        for i in range(1, len(trials_distribution)):
+            print(f"The bot solved it in {i} moves # {trials_distribution[i]} times.")
+
+
