@@ -203,16 +203,19 @@ python main.py
 
 ### Running Tests
 
-To run the project's tests, install `pytest`:
+The solver itself requires no external dependencies and uses only Python's standard library.
+
+To run the project's tests, install the required testing dependencies:
+
 
 ```bash
-pip install pytest
+python -m pip install --user pytest numpy
 ```
 
 Then execute:
 
 ```bash
-pytest
+python -m pytest
 ```
 
 The solver itself requires no external dependencies and uses only Python's standard library.
